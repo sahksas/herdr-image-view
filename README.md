@@ -3,7 +3,7 @@
 A mod for the [Herdr](https://herdr.dev) desktop app. Ctrl+click an image path in a terminal and the
 picture opens large over the window, the rest darkened. A click anywhere or Esc closes it.
 
-![A picture in a terminal, with an Open link under it](preview.png)
+![A picture opened large over the dimmed window](preview.png)
 
 - Works for terminals on this computer and on your other machines: the image is fetched over Herdr's
   connection (`hc exec`).
@@ -11,11 +11,11 @@ picture opens large over the window, the rest darkened. A click anywhere or Esc 
 - Plain paths (`/tmp/shot.png`, `~/Pictures/a.jpg`, `docs/diagram.svg`) and `file://` links a
   program prints, so a tool can put an "open" link under a picture it shows in the terminal.
 
-The picture inside the terminal above comes from the program running there, not from this mod: here
-Claude Code with the [show-image](https://github.com/sahksas/claude-show-image) plugin, which puts an
-Open link under each picture. A Ctrl+click on that link opens it:
+In the picture above, the click was on such a link: the Open link that the
+[show-image](https://github.com/sahksas/claude-show-image) plugin for Claude Code puts under each picture
+it shows in the conversation.
 
-![The same picture opened large over the dimmed window](docs/enlarged.png)
+![A picture shown in Claude Code, with an Open link under it](docs/in-terminal.png)
 
 ## Install
 
