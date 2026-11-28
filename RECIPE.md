@@ -1,71 +1,57 @@
 # image-view
 
-Ctrl+click an image path in a terminal and the picture opens over the whole window, as large as fits,
-with the window dimmed behind it and the path in small text underneath. A click anywhere or Esc closes
-it. It works for terminals on this computer and on other machines.
+Ctrl+click an image path in a terminal to show the image over the whole window. Works for terminals
+on this computer and on other machines.
 
 ![image-view](preview.png)
 
 ## What you see
 
-- Nothing until a click: the mod has no pane of its own.
-- After a Ctrl+click on a path ending in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp` or `.svg`
-  (any case): an overlay covering the whole window, with no frame or title bar.
-  - Backdrop: `#00000066` over Herdr's own dialog dimming.
-  - Padding: 64px top, 36px bottom, 48px left and right.
-  - The image in the middle, scaled to fit and keeping its proportions.
-  - Under it, 14px below, the full path in 11.5px text, `#ffffff99`, cut short on one line when too
-    long.
-- When the image can't be read: in place of the image, `Cannot show it: <reason>` in 13px text in the
-  theme's `blocked` color.
+- An overlay covering the window, no frame, backdrop `#00000066`.
+- Padding 64px top, 36px bottom, 48px left and right.
+- The image, scaled to fit, centered.
+- 14px below it, the full path in 11.5px `#ffffff99` text, one line, truncated.
+- If the file can't be read: `Cannot show it: <reason>` in 13px, theme color `blocked`.
 
 ## How it behaves
 
-- Ctrl+click on a plain path (`/tmp/shot.png`, `~/Pictures/a.jpg`, `docs/diagram.svg`) or a `file://`
-  link a program prints. `~/` is the home folder on the terminal's machine; a relative path is taken
-  from the terminal's folder.
-- Each click copies the file again, so a picture that changed since the last click shows as it is now.
-  Only the latest copy is kept.
-- A click anywhere on the overlay or Esc closes it.
-- Agent status plays no part.
+- Triggers on paths ending in `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp`, `.svg` (any case),
+  plain or `file://`.
+- `~/` is the home on the terminal's machine; relative paths are from the terminal's folder.
+- Each click copies the file again, so changed images show current. Only the latest copy is kept.
+- Click or Esc closes it.
 
 ## Built from
 
 - `mods/image-view/mod.json`:
-  `{ "place": "none", "link_handlers": [{ "kind": "file", "pattern": "(?i)\\.(png|jpe?g|gif|webp|bmp|svg)$" }] }`.
-- `mods/image-view/link.js` exports `handleLink({ link, source })`:
-  - Path: `link.path`; when it is null (a terminal on another machine), `link.raw` without a
-    `file://host` prefix or a `:line:col` suffix, URI-decoded. `~/` is expanded with
-    `exec("printenv", ["HOME"], { on: source.machine })`; a relative path is joined to `source.cwd`.
-  - Copy to `<appHome()>/data/image-view/<Date.now() in base 36>.<ext>`.
-    Clear the copies of earlier clicks in that folder first, so only the latest is kept.
-    - On Windows (`window().platform === "windows"`), `exec("powershell", ...)`: `Copy-Item`, or for
-      another machine `hc exec --on <machine> sh -c 'base64 < "$1"' sh <file>`, joined and written
-      with `[IO.File]::WriteAllBytes` and `[Convert]::FromBase64String`.
-    - Elsewhere, `exec("sh", ...)`: `cp`, or the same `hc exec` piped to `base64 -d`.
-    - Either way, fail when the copy is empty.
-  - `openOverlay({ mod: "image-view", kind: "dialog", frame: "none", width: 1, height: 1, props })`
-    with `props` `{ name, image }` (the path relative to the app home), or `{ name, error }`. Return
-    `"handled"`.
-- `mods/image-view/main.js` is a `View` that draws the overlay from `props()`: `v_flex`, `div`,
-  `image(props.image).size_full()`, and `closeOverlay(props().overlay)` on click.
-- Programs it runs: `powershell` or `sh`, `hc`, `base64`, `printenv`.
+  `{ "place": "none", "link_handlers": [{ "kind": "file", "pattern": "(?i)\.(png|jpe?g|gif|webp|bmp|svg)$" }] }`.
+- `mods/image-view/link.js`, `handleLink({ link, source })`:
+  - Path: `link.path`, or for another machine `link.raw` with `file://host` and `:line:col` removed,
+    URI-decoded. `~/` via `exec("printenv", ["HOME"], { on: source.machine })`; relative paths
+    joined to `source.cwd`.
+  - Deletes earlier copies, then copies to `<appHome()>/data/image-view/<Date.now() base 36>.<ext>`:
+    - Windows: `powershell` `Copy-Item`, or `hc exec --on <machine> sh -c 'base64 < "$1"'` decoded
+      with `[Convert]::FromBase64String` and `[IO.File]::WriteAllBytes`.
+    - Elsewhere: `sh` `cp`, or the same `hc exec` piped to `base64 -d`.
+    - An empty copy is an error.
+  - `openOverlay({ mod: "image-view", kind: "dialog", frame: "none", width: 1, height: 1, props })`,
+    `props` `{ name, image }` or `{ name, error }`; returns `"handled"`.
+- `mods/image-view/main.js`: draws `props()` with `image(props.image).size_full()`; a click calls
+  `closeOverlay`.
+- The layout root lists `"image-view"` in `link_handlers`.
 
 ## Watch out
 
-- `image()` shows only files inside the app home, so the file has to be copied there first.
-- A mod can't do the copy itself: `fs.writeFile` is refused outside the mod's granted roots, and
-  `mod.json` has no way to grant one. Write through a shell instead.
-- Read a file on another machine with `base64 < "$1"`, not `base64 -w0`, because macOS `base64` has no
-  `-w`. PowerShell gets the output in lines; join them before decoding.
-- `link.path` is null for a terminal on another machine, so the text as clicked has to be resolved.
-- A layout uses the mod only once its root lists `"image-view"` in `"link_handlers"`.
+- `image()` only shows files inside the app home, so the file is copied there.
+- `fs.writeFile` is refused outside granted roots and `mod.json` can't grant one: copy with a shell.
+- Use `base64 < "$1"`, not `base64 -w0`: macOS has no `-w`. Join PowerShell's output lines before
+  decoding.
+- `link.path` is null for a terminal on another machine.
 
 ## Done when
 
 - `herdr-app check mods/image-view` passes.
-- A Ctrl+click on a PNG path in a local terminal opens the overlay with that picture, and a click
-  closes it.
-- The same click on a terminal of another machine shows that machine's file, and the copy in
-  `data/image-view/` matches the original byte for byte.
-- A Ctrl+click on a path to a missing file shows `Cannot show it:` and the reason.
+- Ctrl+click on a local PNG path shows it; a click closes it.
+- The same on another machine's terminal shows that file, and the copy in `data/image-view/` matches
+  it byte for byte.
+- A missing file shows `Cannot show it:` with the reason.
