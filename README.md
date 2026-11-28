@@ -11,8 +11,9 @@ picture opens large over the window, the rest darkened. A click anywhere or Esc 
 - Plain paths (`/tmp/shot.png`, `~/Pictures/a.jpg`, `docs/diagram.svg`) and `file://` links a
   program prints, so a tool can put an "open" link under a picture it shows in the terminal.
 
-The picture inside the terminal above comes from the program running there (Claude Code with an
-image-display plugin), not from this mod. A Ctrl+click on its Open link opens it:
+The picture inside the terminal above comes from the program running there, not from this mod: here
+Claude Code with the [show-image](https://github.com/sahksas/claude-show-image) plugin, which puts an
+Open link under each picture. A Ctrl+click on that link opens it:
 
 ![The same picture opened large over the dimmed window](docs/enlarged.png)
 
