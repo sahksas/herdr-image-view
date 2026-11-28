@@ -21,6 +21,7 @@ async function copy(file, machine, target) {
     const r = await exec("powershell", ["-NoProfile", "-Command", [
       "$ErrorActionPreference = 'Stop'",
       `New-Item -ItemType Directory -Force (Split-Path ${quote(to)}) | Out-Null`,
+      `Get-ChildItem -LiteralPath (Split-Path ${quote(to)}) -File | Remove-Item -Force`,
       ...steps,
       `if ((Get-Item -LiteralPath ${quote(to)}).Length -eq 0) { throw 'it came back empty' }`,
     ].join("; ")]);
@@ -28,7 +29,7 @@ async function copy(file, machine, target) {
     return;
   }
   // $1: the machine ("" for this one), $2: the target, $3: the file.
-  const script = 'set -e; mkdir -p "$(dirname "$2")"; '
+  const script = 'set -e; mkdir -p "$(dirname "$2")"; rm -f "$(dirname "$2")"/*; '
     + `if [ -n "$1" ]; then hc exec --on "$1" sh -c '${REMOTE}' sh "$3" | base64 -d > "$2"; else cp -- "$3" "$2"; fi; `
     + '[ -s "$2" ] || { echo "it came back empty" >&2; exit 1; }';
   const r = await exec("sh", ["-c", script, "sh", machine ?? "", target, file]);
@@ -55,7 +56,8 @@ export async function handleLink({ link, source }) {
   try {
     file = await clicked(link, source);
     const ext = (/\.([A-Za-z0-9]+)$/.exec(file)?.[1] ?? "png").toLowerCase();
-    // One copy per click, under a name of its own, so a changed file shows as it is now.
+    // One copy per click, under a name of its own, so a changed file shows as it is now;
+    // copy() first clears the copies of earlier clicks.
     const relative = `${DIR}/${Date.now().toString(36)}.${ext}`;
     await copy(file, source.machine, `${appHome()}/${relative}`);
     show({ image: relative });

@@ -25,6 +25,7 @@ it. It works for terminals on this computer and on other machines.
   link a program prints. `~/` is the home folder on the terminal's machine; a relative path is taken
   from the terminal's folder.
 - Each click copies the file again, so a picture that changed since the last click shows as it is now.
+  Only the latest copy is kept.
 - A click anywhere on the overlay or Esc closes it.
 - Agent status plays no part.
 
@@ -37,6 +38,7 @@ it. It works for terminals on this computer and on other machines.
     `file://host` prefix or a `:line:col` suffix, URI-decoded. `~/` is expanded with
     `exec("printenv", ["HOME"], { on: source.machine })`; a relative path is joined to `source.cwd`.
   - Copy to `<appHome()>/data/image-view/<Date.now() in base 36>.<ext>`.
+    Clear the copies of earlier clicks in that folder first, so only the latest is kept.
     - On Windows (`window().platform === "windows"`), `exec("powershell", ...)`: `Copy-Item`, or for
       another machine `hc exec --on <machine> sh -c 'base64 < "$1"' sh <file>`, joined and written
       with `[IO.File]::WriteAllBytes` and `[Convert]::FromBase64String`.
@@ -58,7 +60,6 @@ it. It works for terminals on this computer and on other machines.
   `-w`. PowerShell gets the output in lines; join them before decoding.
 - `link.path` is null for a terminal on another machine, so the text as clicked has to be resolved.
 - A layout uses the mod only once its root lists `"image-view"` in `"link_handlers"`.
-- Copies in `data/image-view/` are never cleaned up.
 
 ## Done when
 
